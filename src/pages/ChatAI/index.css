@@ -1,0 +1,9 @@
+.setting-config-form {
+    .ant-form-item {
+        margin-bottom: 4px;
+    }
+}
+
+.ant-bubble-content {
+    white-space: pre-wrap;
+}

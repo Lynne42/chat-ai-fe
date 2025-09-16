@@ -1,0 +1,125 @@
+# For more information on configuration, see:
+#   * Official English Documentation: http://nginx.org/en/docs/
+#   * Official Russian Documentation: http://nginx.org/ru/docs/
+
+user root;
+worker_processes auto;
+error_log /var/log/nginx/error.log;
+pid /run/nginx.pid;
+
+# Load dynamic modules. See /usr/share/nginx/README.dynamic.
+include /usr/share/nginx/modules/*.conf;
+include /root/nginx/conf.ds/*.conf;
+
+events {
+    worker_connections 1024;
+}
+
+http {
+    gzip on;
+    gzip_min_length  1k;
+    gzip_buffers     4 16k;
+    gzip_http_version 1.1;
+    gzip_comp_level 9;
+    gzip_types       text/plain application/x-javascript text/css application/xml text/javascript application/javascript application/json;
+    gzip_disable "MSIE [1-6]\.";
+    gzip_vary on;
+
+    log_format  main  '$remote_addr - $remote_user [$time_local] "$request" '
+                      '$status $body_bytes_sent "$http_referer" '
+                      '"$http_user_agent" "$http_x_forwarded_for"';
+    access_log  /var/log/nginx/access.log  main;
+    sendfile            on;
+    tcp_nopush          on;
+    tcp_nodelay         on;
+    keepalive_timeout   600;
+    proxy_connect_timeout       600;
+    proxy_send_timeout          600;
+    proxy_read_timeout          600;
+    send_timeout                600;
+    types_hash_max_size 2048;
+    client_max_body_size 2048m;
+
+    include             /etc/nginx/mime.types;
+    default_type        application/octet-stream;
+
+    server {
+        listen       80;
+        server_name  _;
+        # Load configuration files for the default server block.
+        include /etc/nginx/default.d/*.conf;
+
+        # frontend
+
+        
+        location  / {
+            add_header Access-Control-Allow-Origin *;
+            add_header Access-Control-Allow-Methods 'GET,POST,PUT,DELETE,OPTIONS';
+            add_header Access-Control-Allow-Headers 'DNT,X-Mx-ReqToken,Keep-Alive,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Authorization';
+            add_header Access-Control-Allow-Credentials true;
+            add_header Cache-Control "no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0";
+            root   /opt/fe/fluent_chat_fe;
+            index  index.html index.htm;
+            try_files $uri $uri/ /index.html;
+            
+        }
+
+        location ~ ^/api {
+            proxy_set_header   X-Real-IP $remote_addr;
+            proxy_set_header   X-Real-PORT $remote_port;
+            proxy_set_header Origin '';
+            add_header Access-Control-Allow-Credentials true;
+            add_header Access-Control-Allow-Headers $http_access_control_request_headers;
+            add_header Access-Control-Allow-Methods POST,GET,OPTIONS,DELETE,PUT,HEAD,PATCH;
+            add_header Access-Control-Allow-Origin $http_origin;
+            add_header Access-Control-Expose-Headers $http_access_control_request_headers;
+            rewrite ^/api/(.*)$ /$1 break;
+            proxy_pass ${PROXY_PASS};
+            # 设置 Nginx 不对 SSE 响应进行缓冲，直接透传给客户端
+            proxy_buffering off;
+            
+            # 设置代理读取服务器响应的超时时间
+            proxy_read_timeout 24h;
+            
+            # 设置客户端连接的超时时间
+            proxy_connect_timeout 1h;
+            
+            # 设置 HTTP 版本，SSE 需要 HTTP/1.1
+            proxy_http_version 1.1;
+            
+            # 保持连接活性，不发送连接关闭的信号
+            proxy_set_header Connection '';
+
+            # 配置代理传递的头部，确保 Host 头部正确传递
+            proxy_set_header Host $host;
+
+            # 设置代理的响应头部，保持传输编码为 chunked
+            proxy_set_header X-Accel-Buffering no;
+            
+            # 设置跨域资源共享 (CORS)，如果你的客户端和服务器不在同一个域上
+            add_header 'Access-Control-Allow-Origin' '*' always;
+            add_header 'Access-Control-Allow-Credentials' 'true' always;
+            add_header 'Access-Control-Allow-Methods' 'GET, OPTIONS' always;
+            add_header 'Access-Control-Allow-Headers' 'Origin,Authorization,Accept,X-Requested-With' always;
+            if ($request_method = 'OPTIONS') {
+                # 如果请求方法为 OPTIONS，则返回 204 (无内容)
+                add_header 'Access-Control-Allow-Origin' '*';
+                add_header 'Access-Control-Allow-Methods' 'GET, OPTIONS';
+                add_header 'Access-Control-Allow-Headers' 'Origin,Authorization,Accept,X-Requested-With';
+                add_header 'Access-Control-Max-Age' 1728000;
+                add_header 'Content-Type' 'text/plain charset=UTF-8';
+                add_header 'Content-Length' 0;
+                return 204;
+            }
+
+        }
+
+        error_page 404 /404.html;
+            location = /40x.html {
+        }
+
+        error_page 500 502 503 504 /50x.html;
+            location = /50x.html {
+        }
+    }
+}

@@ -1,0 +1,22 @@
+code_check_test:
+  image: ${DOCKER_REG}/public/sonar-scanner-cli:4
+
+  stage: 'codeCheck(质量检测)'
+  only:
+    refs:
+      - master-nocheck
+      - tags
+  before_script:
+    - source .gitlab/scripts/code_check.sh
+  script:
+    - code_check
+  except:
+    refs:
+      - master
+      - tags
+    changes:
+      - '*.md'
+  tags:
+    - online
+  cache: {}
+  allow_failure: true

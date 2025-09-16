@@ -1,0 +1,29 @@
+.deploy_common:
+  stage: 'deploy(部署)'
+  tags:
+    - online
+  only:
+    refs:
+      - dev
+  needs:
+    - job: build_image
+  before_script:
+    - source .gitlab/scripts/deploy.sh
+  cache: {}
+
+deploy_dev:
+  extends: .deploy_common
+  script:
+    - image_deploy "$DST_HOSTS_DEV"
+
+deploy_test:
+  extends: .deploy_common
+  script:
+    - image_deploy "$DST_HOSTS_TEST"
+  when: manual
+
+deploy_prod:
+  extends: .deploy_common
+  script:
+    - image_deploy "$DST_HOSTS_PROD"
+  when: manual

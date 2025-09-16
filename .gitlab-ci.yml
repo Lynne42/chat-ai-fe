@@ -1,0 +1,34 @@
+image: '${DOCKER_REG}/ops/ubuntu:18.04'
+
+# PROJECT_PREFIX，格式：产品-项目-分支，这里变量是前缀`产品`
+# DST_DIR: 目标服务器代码目录
+
+variables:
+  # 业务线名称，在sonar上会以PROJECT_PREFIX-项目-分支 命名
+  PROJECT_PREFIX: 'AI'
+  # 默认端口，部署时没有配置端口默认以DEFAULT_HOST_PORT配置端口部署
+  DEFAULT_HOST_PORT: 2822
+  # 默认服务器ssh用户名
+  DEFAULT_HOST_USER: 'root'
+
+  # 部署主要配置 格式（username:ip:port), ip是必填项 支持多服务器部署，中间以空格间隔
+  # 支持三种形式
+  # username:ip:port形式 例如配置 user:192.168.0.92:22 会忽略DEFAULT_HOST_PORT，DEFAULT_HOST_USER，部署到192.168.0.92服务器 22端口 user用户
+  # username:ip 形式 例如配置 user:192.168.0.92 用户名和ip是自定义，使用默认端口，部署到192.168.0.92 2822端口， user用户
+  # ip 形式 例如配置 192.168.0.92 使用默认端口和用户名 部署到 部署到192.168.0.92 2822端口， root用户
+  DST_HOSTS_DEV: '' # 开发环境
+  DST_HOSTS_TEST: '' # 测试环境
+  DST_HOSTS_PROD: '' # 生产环境
+  # 定义npm源
+  NPM_REG: 'https://registry.npm.taobao.org'
+  # 镜像地址
+  DOCKER_IMAGE: 'reg.real-ai.cn/llm/fluent_chat_fe'
+
+stages:
+  - 'install(依赖)'
+  - 'build(构建)'
+  - 'buildImage(打包镜像)'
+include:
+  - local: '.gitlab/ci/job-install.yml'
+  - local: '.gitlab/ci/job-build-dist.yml'
+  - local: '.gitlab/ci/job-build-image.yml'
